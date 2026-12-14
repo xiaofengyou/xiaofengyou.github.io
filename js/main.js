@@ -1,56 +1,73 @@
+const root = document.documentElement;
+const themeToggle = document.querySelector('#theme-toggle');
+const themeLabel = themeToggle?.querySelector('.theme-label');
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const navToggle = document.querySelector('.nav-toggle');
+const siteNav = document.querySelector('#site-nav');
 
-// ==============================
-// 1. 获取 HTML 元素
-// ==============================
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  root.dataset.theme = isDark ? 'dark' : 'light';
 
-const projectButton = document.querySelector(".primary-button");
-const description = document.querySelector(".description");
-const themeToggle = document.querySelector("#theme-toggle");
-
-
-// ==============================
-// 2. 首页按钮交互
-// ==============================
-
-if (projectButton && description) {
-    projectButton.addEventListener("click", function () {
-        description.textContent =
-            "感谢你访问我的个人网站！欢迎查看我的项目和学习记录。";
-    });
+  if (themeToggle) {
+    themeToggle.setAttribute('aria-label', isDark ? '切换到浅色主题' : '切换到深色主题');
+  }
+  if (themeLabel) {
+    themeLabel.textContent = isDark ? '浅色' : '深色';
+  }
+  if (themeColor) {
+    themeColor.content = isDark ? '#19241f' : '#f4f6f1';
+  }
 }
 
+applyTheme(root.dataset.theme || 'light');
 
-// ==============================
-// 3. 初始化主题
-// ==============================
+themeToggle?.addEventListener('click', () => {
+  const nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(nextTheme);
+  try {
+    localStorage.setItem('xf-theme', nextTheme);
+  } catch (_) {
+    // The visual toggle still works when storage is unavailable.
+  }
+});
 
-if (themeToggle) {
-    const savedTheme = localStorage.getItem("theme");
-
-    // 如果保存的是 light，就使用浅色主题；
-    // 其他情况默认使用深色主题。
-    const initialTheme = savedTheme === "light" ? "light" : "dark";
-
-    document.body.dataset.theme = initialTheme;
-
-    themeToggle.textContent =
-        initialTheme === "light" ? "🌙 Dark" : "☀️ Light";
-
-
-    // ==============================
-    // 4. 主题切换
-    // ==============================
-
-    themeToggle.addEventListener("click", function () {
-        const currentTheme = document.body.dataset.theme;
-
-        const newTheme = currentTheme === "dark" ? "light" : "dark";
-
-        document.body.dataset.theme = newTheme;
-
-        themeToggle.textContent =
-            newTheme === "light" ? "🌙 Dark" : "☀️ Light";
-
-        localStorage.setItem("theme", newTheme);
-    });
+function setNavOpen(open) {
+  if (!navToggle || !siteNav) return;
+  navToggle.setAttribute('aria-expanded', String(open));
+  navToggle.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+  siteNav.dataset.open = String(open);
 }
+
+navToggle?.addEventListener('click', () => {
+  setNavOpen(navToggle.getAttribute('aria-expanded') !== 'true');
+});
+
+siteNav?.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('click', () => setNavOpen(false));
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && navToggle?.getAttribute('aria-expanded') === 'true') {
+    setNavOpen(false);
+    navToggle.focus();
+  }
+});
+
+document.addEventListener('click', (event) => {
+  if (
+    navToggle?.getAttribute('aria-expanded') === 'true' &&
+    !siteNav?.contains(event.target) &&
+    !navToggle.contains(event.target)
+  ) {
+    setNavOpen(false);
+  }
+});
+
+const desktopQuery = window.matchMedia('(min-width: 781px)');
+desktopQuery.addEventListener('change', (event) => {
+  if (event.matches) setNavOpen(false);
+});
+
+const year = document.querySelector('#current-year');
+if (year) year.textContent = String(new Date().getFullYear());
